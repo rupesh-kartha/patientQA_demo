@@ -10,6 +10,8 @@ patientQA_demo/
   synthea-data/     # 100 Synthea FHIR R4 patient bundle JSONs
   backend/          # FastAPI backend (MCP client + Claude LLM)
   dashboard/        # React + Vite Care Team Dashboard
+  clinical-trend-analysis-skill/  # Portable skill + analysis script (MCP adapter + reasoning)
+  evals/              # Gold manifest + eval runner for trend/safety checks
   .venv/            # Python virtual environment
 ```
 
@@ -67,3 +69,27 @@ Opens on http://localhost:5173.
    - "What is the latest A1C level?"
    - "What blood sugar related medications are being taken?"
    - "When did the patient have a colonoscopy?"
+
+## Clinical trend analysis (skill + evals)
+
+- **Skill docs**: `clinical-trend-analysis-skill/SKILL.md`
+- **Run analysis for one patient**:
+
+  ```bash
+  source .venv/bin/activate
+  python clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py --patient-id <FHIR_PATIENT_ID>
+  ```
+
+- **Eval vs gold manifest** (requires `synthea-data/`):
+
+  ```bash
+  source .venv/bin/activate
+  python evals/run_clinical_trend_eval.py --patient-count 200
+  ```
+
+  See `evals/README.md` for details.
+
+## Pull requests
+
+- **What to include:** see [`PR_REQUIRED_FILES.md`](PR_REQUIRED_FILES.md) (skill, eval harness, gold manifest, `evals/reports/*`).
+- **Synthea JSON bundles** are not committed; see [`synthea-data/README.md`](synthea-data/README.md).

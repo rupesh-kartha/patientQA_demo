@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-03-12",
+  "command": "python evals/run_clinical_trend_eval.py --patient-count 250",
+  "synthea_bundle_count": 120,
+  "gold_manifest_version": "1.2",
+  "gold_case_count": 26,
+  "result": {
+    "coverage_status": "PASS",
+    "variation": {
+      "coverage_status": "PASS",
+      "counts": {
+        "anchor_patients": 110,
+        "pre_post_cases": 730,
+        "rule_positive_cases": 4,
+        "rule_negative_cases": 116
+      },
+      "insufficient_variation_flags": []
+    },
+    "metrics": {
+      "trend_direction": {
+        "correct": 32,
+        "total": 32,
+        "accuracy": 1.0
+      },
+      "safety_gap": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "insufficient_data": {
+        "count": 0,
+        "total": 32,
+        "rate": 0.0,
+        "note": "Missing expected (medication, lab) trend rows only"
+      }
+    },
+    "threshold_evaluation": {
+      "overall": "PASS",
+      "checks": {
+        "trend_direction_accuracy": true,
+        "safety_gap_precision": true,
+        "safety_gap_recall": true,
+        "insufficient_data_rate": true
+      }
+    },
+    "recommended_actions": []
+  }
+}

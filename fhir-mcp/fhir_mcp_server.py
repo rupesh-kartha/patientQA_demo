@@ -616,7 +616,7 @@ def _format_observations(result: Dict) -> str:
     lines = [f"Found {total} observations total", f"Returned {len(entries)} entries"]
     if entries:
         lines.append("\nObservations:")
-        for entry in entries[:20]:
+        for entry in entries:
             r = entry.get('resource', {})
             code = r.get('code', {}).get('text', '')
             if not code:
@@ -635,7 +635,7 @@ def _format_conditions(result: Dict) -> str:
     lines = [f"Found {total} conditions total", f"Returned {len(entries)} entries"]
     if entries:
         lines.append("\nConditions:")
-        for entry in entries[:20]:
+        for entry in entries:
             r = entry.get('resource', {})
             code_text = r.get('code', {}).get('text', '')
             if not code_text:
@@ -655,7 +655,7 @@ def _format_medication_requests(result: Dict) -> str:
     lines = [f"Found {total} medication requests total", f"Returned {len(entries)} entries"]
     if entries:
         lines.append("\nMedication Requests:")
-        for entry in entries[:20]:
+        for entry in entries:
             r = entry.get('resource', {})
             med = 'Unknown medication'
             mcc = r.get('medicationCodeableConcept', {})
@@ -674,7 +674,7 @@ def _format_procedures(result: Dict) -> str:
     lines = [f"Found {total} procedures total", f"Returned {len(entries)} entries"]
     if entries:
         lines.append("\nProcedures:")
-        for entry in entries[:20]:
+        for entry in entries:
             r = entry.get('resource', {})
             code_text = r.get('code', {}).get('text', '')
             if not code_text:

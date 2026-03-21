@@ -1,34 +1,44 @@
+#!/usr/bin/env python3
+"""
+Evaluate clinical trend analysis against a gold manifest.
+
+Standalone: reads FHIR bundles from --synthea-dir (stdlib only, no MCP).
+"""
+from __future__ import annotations
+
 import argparse
-import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT / "clinical-trend-analysis-skill" / "scripts"))
+_EVAL_DIR = Path(__file__).resolve().parent
+_SCRIPTS_DIR = _EVAL_DIR.parent / "scripts"
+for _p in (_SCRIPTS_DIR, _EVAL_DIR):
+    sp = str(_p)
+    if sp not in sys.path:
+        sys.path.insert(0, sp)
 
-from clinical_trend_analysis import MCPRetrievalAdapter, analyze_clinical_trends
+from bundle_runner import generate_predictions_from_bundles  # noqa: E402
 
 
 def _safe_div(n: int, d: int) -> float | None:
     return None if d == 0 else n / d
 
 
-async def generate_predictions(project_root: Path, patient_count: int) -> list[dict[str, Any]]:
-    python_bin = str(project_root / ".venv" / "bin" / "python3")
-    mcp_script = str(project_root / "fhir-mcp" / "fhir_mcp_server.py")
-    synthea_dir = str(project_root / "synthea-data")
-    outputs: list[dict[str, Any]] = []
-
-    async with MCPRetrievalAdapter(python_bin=python_bin, mcp_script=mcp_script, synthea_dir=synthea_dir) as adapter:
-        patient_ids = await adapter.list_patient_ids(count=patient_count)
-        for pid in patient_ids:
-            meds = await adapter.get_medication_events(pid)
-            labs = await adapter.get_labs(pid)
-            outputs.append(analyze_clinical_trends(patient_id=pid, meds=meds, labs=labs))
-
-    return outputs
+def _default_synthea_dir(skill_root: Path) -> Path:
+    env = os.environ.get("SYNTHEA_JSON_DIR")
+    if env:
+        return Path(env).resolve()
+    for candidate in (
+        skill_root / "synthea-data",
+        skill_root.parent / "synthea-data",
+        skill_root.parents[1] / "synthea-data",
+    ):
+        if candidate.is_dir() and any(candidate.glob("*.json")):
+            return candidate.resolve()
+    return (skill_root.parent / "synthea-data").resolve()
 
 
 def evaluate_variation(outputs: list[dict[str, Any]], variation_gate: dict[str, int]) -> dict[str, Any]:
@@ -96,7 +106,6 @@ def evaluate_against_gold(outputs: list[dict[str, Any]], manifest: dict[str, Any
         sg_fp += len(pred_rules - exp_rules)
         sg_fn += len(exp_rules - pred_rules)
 
-        # Only count insufficiency when gold expects a trend but prediction lacks that row.
         for et in expected_trends:
             insuff_total += 1
             key = (et.get("medication"), et.get("lab"))
@@ -149,22 +158,33 @@ def evaluate_thresholds(metrics: dict[str, Any], thresholds: dict[str, float], v
     return {"overall": "PASS" if all(checks.values()) else "FAIL", "checks": checks}
 
 
-async def main():
-    parser = argparse.ArgumentParser(description="Evaluate clinical trend analysis against gold manifest.")
-    parser.add_argument("--project-root", default=str(Path(__file__).resolve().parents[1]))
-    parser.add_argument("--manifest", default="evals/gold/clinical_trends_manifest.json")
+def main() -> None:
+    skill_root = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser(description="Evaluate clinical trend analysis against gold manifest (bundle I/O, no MCP).")
     parser.add_argument(
-        "--patient-count",
+        "--synthea-dir",
+        type=Path,
+        default=None,
+        help="Directory of Synthea patient *.json bundles (default: SYNTHEA_JSON_DIR, else skill synthea-data/, else <repo>/synthea-data)",
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=_EVAL_DIR / "gold" / "clinical_trends_manifest.json",
+        help="Path to gold manifest JSON",
+    )
+    parser.add_argument(
+        "--max-patients",
         type=int,
-        default=200,
-        help="search_all_patients _count (set >= number of JSON bundles in synthea-data/)",
+        default=None,
+        help="Optional cap on bundle files processed (default: all files in synthea-dir)",
     )
     args = parser.parse_args()
 
-    project_root = Path(args.project_root).resolve()
-    manifest = json.loads((project_root / args.manifest).read_text())
+    synthea_dir = (args.synthea_dir or _default_synthea_dir(skill_root)).resolve()
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
 
-    outputs = await generate_predictions(project_root, args.patient_count)
+    outputs = generate_predictions_from_bundles(synthea_dir, max_patients=args.max_patients)
     variation = evaluate_variation(outputs, manifest["variation_gate"])
     metrics = evaluate_against_gold(outputs, manifest)
     thresholds = evaluate_thresholds(metrics, manifest["thresholds"], variation)
@@ -174,6 +194,8 @@ async def main():
         "variation": variation,
         "metrics": metrics,
         "threshold_evaluation": thresholds,
+        "synthea_dir": str(synthea_dir),
+        "bundles_processed": len(outputs),
         "recommended_actions": (
             ["Expand cohort or add synthetic edge cases before claiming precision."]
             if variation["insufficient_variation_flags"]
@@ -184,4 +206,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

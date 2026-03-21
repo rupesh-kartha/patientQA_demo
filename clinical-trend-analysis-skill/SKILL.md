@@ -39,9 +39,9 @@ Return machine-readable JSON:
 - safety gap findings
 
 ## Evaluation Expectations
-- Use `evals/run_clinical_trend_eval.py`.
-- Compare against `evals/gold/clinical_trends_manifest.json`.
-- Report precision/recall and mark metrics `NOT_EVALUABLE` if dataset variation is insufficient.
+- Standalone (no MCP): from this skill directory run `python evals/run_clinical_trend_eval.py` with Synthea bundles on disk (`--synthea-dir` or `SYNTHEA_JSON_DIR`; default checks `synthea-data/` next to this skill, then repo `synthea-data/`).
+- Gold file: `evals/gold/clinical_trends_manifest.json`.
+- Report precision/recall; metrics may be `NOT_EVALUABLE` if dataset variation is insufficient.
 
 ## References
 - [Method Details](references/method.md)

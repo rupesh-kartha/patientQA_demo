@@ -10,8 +10,8 @@ patientQA_demo/
   synthea-data/     # 100 Synthea FHIR R4 patient bundle JSONs
   backend/          # FastAPI backend (MCP client + Claude LLM)
   dashboard/        # React + Vite Care Team Dashboard
-  clinical-trend-analysis-skill/  # Portable skill + analysis script (MCP adapter + reasoning)
-  evals/              # Gold manifest + eval runner for trend/safety checks
+  clinical-trend-analysis-skill/  # Trend skill + standalone evals (+ optional synthea-data mirror)
+  evals/              # Stub → see clinical-trend-analysis-skill/evals/
   .venv/            # Python virtual environment
 ```
 
@@ -73,23 +73,24 @@ Opens on http://localhost:5173.
 ## Clinical trend analysis (skill + evals)
 
 - **Skill docs**: `clinical-trend-analysis-skill/SKILL.md`
-- **Run analysis for one patient**:
+- **Run analysis for one patient** (via MCP + fhir-mcp; requires `mcp` package):
 
   ```bash
   source .venv/bin/activate
-  python clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py --patient-id <FHIR_PATIENT_ID>
+  pip install -r clinical-trend-analysis-skill/requirements-mcp.txt
+  python clinical-trend-analysis-skill/scripts/mcp_adapter.py --patient-id <ID> --project-root .
   ```
 
-- **Eval vs gold manifest** (requires `synthea-data/`):
+- **Eval vs gold manifest** (standalone; **no MCP**; uses `clinical-trend-analysis-skill/synthea-data/` if populated, else repo `synthea-data/`):
 
   ```bash
-  source .venv/bin/activate
-  python evals/run_clinical_trend_eval.py --patient-count 200
+  cd clinical-trend-analysis-skill
+  python evals/run_clinical_trend_eval.py --max-patients 200   # optional cap; omit for all bundles
   ```
 
-  See `evals/README.md` for details.
+  See `clinical-trend-analysis-skill/evals/README.md` (root `evals/README.md` redirects there).
 
 ## Pull requests
 
-- **What to include:** see [`PR_REQUIRED_FILES.md`](PR_REQUIRED_FILES.md) (skill, eval harness, gold manifest, `evals/reports/*`).
+- **What to include:** see [`PR_REQUIRED_FILES.md`](PR_REQUIRED_FILES.md) (skill at `clinical-trend-analysis-skill/`, eval harness + `evals/reports/*` there).
 - **Synthea JSON bundles** are not committed; see [`synthea-data/README.md`](synthea-data/README.md).

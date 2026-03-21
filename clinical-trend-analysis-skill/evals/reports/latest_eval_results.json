@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-03-12",
-  "command": "python evals/run_clinical_trend_eval.py --patient-count 250",
+  "command": "cd clinical-trend-analysis-skill && python evals/run_clinical_trend_eval.py",
   "synthea_bundle_count": 120,
   "gold_manifest_version": "1.2",
   "gold_case_count": 26,
@@ -45,6 +45,8 @@
         "insufficient_data_rate": true
       }
     },
-    "recommended_actions": []
+    "recommended_actions": [],
+    "synthea_dir": "clinical-trend-analysis-skill/synthea-data (or patientQA_demo/synthea-data)",
+    "bundles_processed": 120
   }
 }

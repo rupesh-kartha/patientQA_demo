@@ -6,7 +6,7 @@ Surface **medication–lab temporal trends** and **monitoring gaps** (e.g. `acei
 ## Current state
 - **Layout:** `PatientSelector` (left) | `PatientSummary` (center) | `ClinicalChat` (right).
 - **Backend:** FastAPI calls MCP tools for summary text; **no** trend JSON today.
-- **Trend engine:** `clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py` — `analyze_clinical_trends()` returns JSON (anchors, trends, `safety_gaps`, `data_quality`).
+- **Trend engine:** `clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py` — `analyze_clinical_trends()` returns JSON (anchors, trends, `safety_gaps`, `data_quality`). Optional MCP wiring: `clinical-trend-analysis-skill/scripts/mcp_adapter.py`.
 
 ## Architecture (recommended)
 

@@ -10,8 +10,8 @@ from typing import Any, Optional
 
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "clinical-trend-analysis-skill" / "scripts"))
+_SKILL_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_SKILL_ROOT / "scripts"))
 from clinical_trend_analysis import LabObservation, MedicationEvent, parse_dt
 
 

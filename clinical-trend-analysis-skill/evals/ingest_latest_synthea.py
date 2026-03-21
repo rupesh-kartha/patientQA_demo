@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
-Scan a Synthea FHIR bundle directory, select diverse patients for gold eval,
-copy bundle JSON into patientQA_demo/synthea-data, and print suggested gold cases.
+Scan a Synthea export directory, select diverse patients, copy bundles into synthea-data.
+
+Default destination: <skill>/synthea-data (override with --dest-dir or legacy --project-root).
 
 Usage:
-  python evals/ingest_latest_synthea.py \\
-    --source /path/to/synthea_sample_data_fhir_latest \\
-    --project-root /path/to/patientQA_demo
+  python evals/ingest_latest_synthea.py --source /path/to/synthea_export --dry-run
 """
 from __future__ import annotations
 
@@ -16,8 +15,8 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "clinical-trend-analysis-skill" / "scripts"))
+_SKILL_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_SKILL_ROOT / "scripts"))
 from clinical_trend_analysis import analyze_clinical_trends, is_ace_inhibitor  # noqa: E402
 
 from bundle_extract import extract_from_bundle_path, is_patient_bundle_file  # noqa: E402
@@ -79,14 +78,27 @@ def _gold_snapshot(record: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, help="Directory of Synthea patient bundle JSON files")
-    ap.add_argument("--project-root", default=str(ROOT))
+    ap.add_argument(
+        "--dest-dir",
+        type=Path,
+        default=_SKILL_ROOT / "synthea-data",
+        help="Target directory for copied bundles (default: <skill>/synthea-data)",
+    )
+    ap.add_argument(
+        "--project-root",
+        type=Path,
+        default=None,
+        help="Deprecated: use --dest-dir. If set, synthea dir = <project-root>/synthea-data",
+    )
     ap.add_argument("--max-copy", type=int, default=25, help="Max new bundle files to copy")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    project = Path(args.project_root).resolve()
     source = Path(args.source).resolve()
-    synthea_dir = project / "synthea-data"
+    if args.project_root is not None:
+        synthea_dir = Path(args.project_root).resolve() / "synthea-data"
+    else:
+        synthea_dir = Path(args.dest_dir).resolve()
 
     if not source.is_dir():
         print(f"Source not found: {source}", file=sys.stderr)
@@ -154,6 +166,7 @@ def main() -> None:
 
     report = {
         "source": str(source),
+        "dest": str(synthea_dir),
         "candidate_files": len(scored),
         "pools": {
             "acei_missing_k": len(ace_gap),
@@ -188,7 +201,7 @@ def main() -> None:
             }
         )
 
-    out_gold = project / "evals" / "gold" / "new_candidates_from_latest.json"
+    out_gold = _SKILL_ROOT / "evals" / "gold" / "new_candidates_from_latest.json"
     if not args.dry_run:
         out_gold.write_text(json.dumps({"cases": gold_cases}, indent=2), encoding="utf-8")
         for r in selected:

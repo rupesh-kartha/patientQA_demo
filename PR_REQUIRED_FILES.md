@@ -4,32 +4,38 @@ Use this checklist when opening a PR (e.g. to `anthropics/healthcare` or this de
 
 ## Skill (marketplace-style layout)
 
+Skill lives at repo root: **`clinical-trend-analysis-skill/`** (independent of demo backend).
+
 | Path | Purpose |
 |------|---------|
 | `clinical-trend-analysis-skill/SKILL.md` | Skill entry (frontmatter + instructions) |
 | `clinical-trend-analysis-skill/references/method.md` | Temporal windowing, baseline, safety rules |
 | `clinical-trend-analysis-skill/examples/sample-output.md` | Example JSON shape |
-| `clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py` | MCP adapter + `analyze_clinical_trends` |
+| `clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py` | Core `analyze_clinical_trends` (no MCP) |
+| `clinical-trend-analysis-skill/scripts/mcp_adapter.py` | Optional: MCP client for fhir-mcp demo |
 
 ## Evaluation harness & gold
 
 | Path | Purpose |
 |------|---------|
-| `evals/run_clinical_trend_eval.py` | Main eval runner |
-| `evals/gold/clinical_trends_manifest.json` | Gold expectations + thresholds + variation gate |
-| `evals/bundle_extract.py` | FHIR bundle parsing (ingest / tooling) |
-| `evals/discover_candidates.py` | Cohort discovery helper |
-| `evals/ingest_latest_synthea.py` | Optional: ingest bundles from a Synthea export folder |
-| `evals/README.md` | How to run evals and ingest |
+| `clinical-trend-analysis-skill/evals/run_clinical_trend_eval.py` | Main eval runner (bundles on disk; no MCP) |
+| `clinical-trend-analysis-skill/evals/gold/clinical_trends_manifest.json` | Gold expectations + thresholds + variation gate |
+| `clinical-trend-analysis-skill/evals/bundle_extract.py` | FHIR bundle parsing |
+| `clinical-trend-analysis-skill/evals/bundle_runner.py` | Scan bundles → predictions |
+| `clinical-trend-analysis-skill/evals/discover_candidates.py` | Cohort discovery helper |
+| `clinical-trend-analysis-skill/evals/ingest_latest_synthea.py` | Optional: ingest bundles |
+| `clinical-trend-analysis-skill/evals/README.md` | How to run evals and ingest |
 
 ## Eval / test results (for reviewers)
 
 | Path | Purpose |
 |------|---------|
-| `evals/reports/EVAL_REPORT.md` | Human-readable eval summary |
-| `evals/reports/latest_eval_results.json` | Machine-readable metrics snapshot |
+| `clinical-trend-analysis-skill/evals/reports/EVAL_REPORT.md` | Human-readable eval summary |
+| `clinical-trend-analysis-skill/evals/reports/latest_eval_results.json` | Machine-readable metrics snapshot |
 
-> **Note:** `evals/gold/new_candidates_from_latest.json` is an optional provenance artifact from ingestion; the canonical gold expectations live in `clinical_trends_manifest.json`.
+> **Note:** `clinical-trend-analysis-skill/evals/gold/new_candidates_from_latest.json` is an optional provenance artifact from ingestion; the canonical gold expectations live in `clinical_trends_manifest.json`.
+
+Root `evals/README.md` is a **stub** pointing at `clinical-trend-analysis-skill/evals/`.
 
 ## Planning / UI (this demo repo)
 
@@ -51,6 +57,7 @@ Use this checklist when opening a PR (e.g. to `anthropics/healthcare` or this de
 | Item | Reason |
 |------|--------|
 | `synthea-data/*.json` | Large; listed in `.gitignore` |
+| `clinical-trend-analysis-skill/synthea-data/*.json` | Optional mirror; gitignored |
 | `.venv/`, `node_modules/` | Local env |
 | `backend/.env` | Secrets |
 | `dashboard/dist/` | Build output |
@@ -59,8 +66,8 @@ Use this checklist when opening a PR (e.g. to `anthropics/healthcare` or this de
 
 ```bash
 git status
-# Expect skill/, evals/, evals/reports/, PR_REQUIRED_FILES.md, README updates, fhir-mcp change, synthea-data/README.md
+# Expect clinical-trend-analysis-skill/, evals/README stub, PR_REQUIRED_FILES.md, README updates, fhir-mcp change, synthea-data/README.md
 
-python evals/run_clinical_trend_eval.py --patient-count 250
-# Requires local synthea-data/*.json present
+cd clinical-trend-analysis-skill && python evals/run_clinical_trend_eval.py --max-patients 250
+# Requires local synthea-data/*.json (skill mirror or repo root) or set SYNTHEA_JSON_DIR
 ```

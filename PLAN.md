@@ -1,5 +1,7 @@
 # Clinical Trend Analysis Skill - Execution Plan
 
+> **This demo monorepo:** the skill and standalone evals live at repo root **`clinical-trend-analysis-skill/`**. Root `evals/README.md` redirects there. An optional **`clinical-trend-analysis-skill/synthea-data/`** mirror can hold bundles for evals without touching demo `synthea-data/`.
+
 ## Goal
 Implement a portable, PR-ready `clinical-trend-analysis` skill for `anthropics/healthcare` that follows **Interface over Implementation**:
 - **Data Retrieval layer**: fetches normalized clinical facts via MCP tools.

@@ -16,6 +16,7 @@ dist/
 
 # Synthea data (large dataset, not tracked)
 synthea-data/*.json
+clinical-trend-analysis-skill/synthea-data/*.json
 
 # OS
 .DS_Store

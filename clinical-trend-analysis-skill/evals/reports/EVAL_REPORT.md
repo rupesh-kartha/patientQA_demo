@@ -2,7 +2,7 @@
 
 **Report date:** 2026-03-12  
 
-**Purpose:** PR-ready summary of automated evaluation for the `clinical-trend-analysis` pipeline (MCP retrieval + `analyze_clinical_trends` + gold manifest).
+**Purpose:** PR-ready summary of automated evaluation for the `clinical-trend-analysis` pipeline (**FHIR bundles on disk** → `analyze_clinical_trends` + gold manifest). **No MCP** required for this harness.
 
 **Disclaimer:** All metrics are computed on **synthetic Synthea FHIR bundles** in this demo repo. Results support **regression testing and internal QA**, not clinical validation or real-world performance claims.
 
@@ -13,10 +13,10 @@
 | Item | Value |
 |------|--------|
 | **Analyzer** | `clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py` |
-| **Data source** | Local MCP → `fhir-mcp` + `synthea-data/*.json` |
-| **Gold manifest** | `evals/gold/clinical_trends_manifest.json` (version **1.2**) |
+| **Data source** | Local `*.json` patient bundles (`SYNTHEA_JSON_DIR` / `--synthea-dir`; default: `clinical-trend-analysis-skill/synthea-data/` if present, else `patientQA_demo/synthea-data/`) |
+| **Gold manifest** | `clinical-trend-analysis-skill/evals/gold/clinical_trends_manifest.json` (version **1.2**) |
 | **Gold patients** | **26** cases (expected trend rows + optional `acei_missing_k`) |
-| **Bundles in `synthea-data/`** | **120** patient JSON files |
+| **Bundles processed** | **120** patient JSON files (latest run) |
 
 ---
 
@@ -48,8 +48,8 @@
 
 ## 3. Results (latest run)
 
-**Command:** `python evals/run_clinical_trend_eval.py --patient-count 250`  
-**Machine-readable output:** `evals/reports/latest_eval_results.json`
+**Command:** `cd clinical-trend-analysis-skill && python evals/run_clinical_trend_eval.py`  
+**Machine-readable output:** `clinical-trend-analysis-skill/evals/reports/latest_eval_results.json`
 
 ### 3.1 Variation / cohort coverage
 
@@ -99,14 +99,14 @@
 ## 5. Reproducibility
 
 ```bash
-cd patientQA_demo
-source .venv/bin/activate
-pip install -r fhir-mcp/requirements.txt
-pip install -r backend/requirements.txt   # if not already
-python evals/run_clinical_trend_eval.py --patient-count 250
+cd patientQA_demo/clinical-trend-analysis-skill
+# Optional: export SYNTHEA_JSON_DIR=/path/to/bundles
+python evals/run_clinical_trend_eval.py
 ```
 
-Ensure `synthea-data/` contains the same bundle set as this report (**120** files). Regenerate this document and `latest_eval_results.json` after changing the analyzer, manifest, or dataset.
+No venv MCP dependencies are required for the eval. Optional demo path: `scripts/mcp_adapter.py` + `fhir-mcp` (see `requirements-mcp.txt`).
+
+Ensure the bundle directory contains the same set as this report (**120** files). Regenerate this document and `latest_eval_results.json` after changing the analyzer, manifest, or dataset.
 
 ---
 
@@ -114,7 +114,7 @@ Ensure `synthea-data/` contains the same bundle set as this report (**120** file
 
 | Path | Role |
 |------|------|
-| `evals/run_clinical_trend_eval.py` | Eval harness |
-| `evals/gold/clinical_trends_manifest.json` | Gold expectations + thresholds |
-| `evals/reports/latest_eval_results.json` | Raw structured result snapshot |
+| `clinical-trend-analysis-skill/evals/run_clinical_trend_eval.py` | Eval harness |
+| `clinical-trend-analysis-skill/evals/gold/clinical_trends_manifest.json` | Gold expectations + thresholds |
+| `clinical-trend-analysis-skill/evals/reports/latest_eval_results.json` | Raw structured result snapshot |
 | `clinical-trend-analysis-skill/scripts/clinical_trend_analysis.py` | Trend + safety logic |

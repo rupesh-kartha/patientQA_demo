@@ -103,7 +103,7 @@ def analyze_clinical_trends(
     anchors.sort(key=lambda x: x.date or datetime.min.replace(tzinfo=timezone.utc))
 
     trends: list[dict[str, Any]] = []
-    insufficient_data_flags: list[str] = []
+    insufficient_data_flags: set[str] = set()
 
     numeric_labs = [l for l in labs if l.value is not None and l.date is not None]
 
@@ -124,7 +124,7 @@ def analyze_clinical_trends(
             post_nums = [l.value for l in post_sorted if l.value is not None]
 
             if not pre_nums or not post_nums:
-                insufficient_data_flags.append(f"{anchor.name}:{lab_name}:{t0.isoformat()}")
+                insufficient_data_flags.add(f"{anchor.name}:{lab_name}:{t0.isoformat()}")
                 continue
 
             baseline_mean = sum(pre_nums) / len(pre_nums)
@@ -182,6 +182,6 @@ def analyze_clinical_trends(
         "anchors": [asdict(a) for a in anchors],
         "trends": trends,
         "safety_gaps": [asdict(g) for g in safety_gaps],
-        "data_quality": {"insufficient_data_flags": insufficient_data_flags},
+        "data_quality": {"insufficient_data_flags": sorted(insufficient_data_flags)},
     }
     return _to_iso(result)

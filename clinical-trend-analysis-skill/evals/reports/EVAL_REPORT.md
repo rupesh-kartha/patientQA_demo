@@ -1,8 +1,9 @@
 # Clinical Trend Analysis — Evaluation Report
 
-**Report date:** 2026-03-12  
+**Report date:** 2026-03-23  
+**Generated from commit:** `023dfa7`
 
-**Purpose:** PR-ready summary of automated evaluation for the `clinical-trend-analysis` pipeline (**FHIR bundles on disk** → `analyze_clinical_trends` + gold manifest). **No MCP** required for this harness.
+**Purpose:** Evaluation Harness and summary of automated evaluation for the `clinical-trend-analysis` skill.  pipeline (**FHIR bundles on local** → `analyze_clinical_trends` + gold manifest). **No MCP** required for this harness.
 
 **Disclaimer:** All metrics are computed on **synthetic Synthea FHIR bundles** in this demo repo. Results support **regression testing and internal QA**, not clinical validation or real-world performance claims.
 
@@ -48,7 +49,7 @@
 
 ## 3. Results (latest run)
 
-**Command:** `cd clinical-trend-analysis-skill && python evals/run_clinical_trend_eval.py`  
+**Command:** `cd clinical-trend-analysis-skill && python3 evals/run_clinical_trend_eval.py`  
 **Machine-readable output:** `clinical-trend-analysis-skill/evals/reports/latest_eval_results.json`
 
 ### 3.1 Variation / cohort coverage
@@ -57,7 +58,7 @@
 |--------|------:|
 | Variation gate | **PASS** |
 | Patients with ≥1 medication anchor (parsed) | **110** |
-| Total trend rows (all patients, all anchor×lab with pre+post windows) | **730** |
+| Total trend rows (all patients, all anchor×lab with pre+post windows) | **1254** |
 | Patients with `acei_missing_k` fired | **4** |
 | Patients without that gap | **116** |
 | Insufficient variation flags | *(none)* |
@@ -101,10 +102,13 @@
 ```bash
 cd patientQA_demo/clinical-trend-analysis-skill
 # Optional: export SYNTHEA_JSON_DIR=/path/to/bundles
-python evals/run_clinical_trend_eval.py
+# Option A (system environment):
+python3 evals/run_clinical_trend_eval.py
+# Option B (virtual environment):
+# ../.venv/bin/python3 evals/run_clinical_trend_eval.py
 ```
 
-No venv MCP dependencies are required for the eval. Optional demo path: `scripts/mcp_adapter.py` + `fhir-mcp` (see `requirements-mcp.txt`).
+No MCP dependencies are required for the standalone eval. Optional demo path: `scripts/mcp_adapter.py` + `fhir-mcp` (see `requirements-mcp.txt`).
 
 Ensure the bundle directory contains the same set as this report (**120** files). Regenerate this document and `latest_eval_results.json` after changing the analyzer, manifest, or dataset.
 

@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-03-12",
-  "command": "cd clinical-trend-analysis-skill && python evals/run_clinical_trend_eval.py",
+  "generated_at": "2026-03-23",
+  "command": "cd clinical-trend-analysis-skill && python3 evals/run_clinical_trend_eval.py",
   "synthea_bundle_count": 120,
   "gold_manifest_version": "1.2",
   "gold_case_count": 26,
@@ -10,7 +10,7 @@
       "coverage_status": "PASS",
       "counts": {
         "anchor_patients": 110,
-        "pre_post_cases": 730,
+        "pre_post_cases": 1254,
         "rule_positive_cases": 4,
         "rule_negative_cases": 116
       },
@@ -45,8 +45,8 @@
         "insufficient_data_rate": true
       }
     },
-    "recommended_actions": [],
-    "synthea_dir": "clinical-trend-analysis-skill/synthea-data (or patientQA_demo/synthea-data)",
-    "bundles_processed": 120
+    "synthea_dir": "/Users/rupeshkartha/Desktop/cursor/patientQA_demo/clinical-trend-analysis-skill/synthea-data",
+    "bundles_processed": 120,
+    "recommended_actions": []
   }
 }

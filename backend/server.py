@@ -29,10 +29,25 @@ from mcp.client.stdio import stdio_client
 MCP_SERVER_SCRIPT = str(
     Path(__file__).resolve().parent.parent / "fhir-mcp" / "fhir_mcp_server.py"
 )
-SYNTHEA_DIR = str(
-    Path(__file__).resolve().parent.parent / "synthea-data"
-)
-PYTHON_BIN = str(Path(__file__).resolve().parent.parent / ".venv" / "bin" / "python3")
+DEFAULT_SYNTHEA_DIR = str(Path(__file__).resolve().parent.parent / "synthea-data")
+SYNTHEA_DIR = os.getenv("SYNTHEA_JSON_DIR", DEFAULT_SYNTHEA_DIR)
+
+
+def resolve_python_bin() -> str:
+    # Railway and other hosts should use the active runtime interpreter.
+    env_python = os.getenv("MCP_PYTHON_BIN", "").strip()
+    if env_python:
+        return env_python
+    if sys.executable:
+        return sys.executable
+
+    local_venv_python = Path(__file__).resolve().parent.parent / ".venv" / "bin" / "python3"
+    if local_venv_python.exists():
+        return str(local_venv_python)
+    return "python3"
+
+
+PYTHON_BIN = resolve_python_bin()
 
 mcp_session: Optional[ClientSession] = None
 _mcp_context = None
@@ -179,9 +194,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Patient Q&A Backend", lifespan=lifespan)
+cors_origins = os.getenv("CORS_ORIGINS", "*").strip()
+allowed_origins = ["*"] if cors_origins == "*" else [o.strip() for o in cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -214,6 +231,9 @@ async def chat(req: ChatRequest):
     for tc in tool_calls:
         tool_name = tc.get("tool", "")
         args = tc.get("arguments", {})
+        # Trend questions need deeper history than default MCP _count values.
+        if tool_name == "search_observations" and "_count" not in args:
+            args["_count"] = 200
         try:
             result = await call_mcp_tool(tool_name, args)
             raw_parts.append(f"[{tool_name}]\n{result}")
@@ -248,7 +268,7 @@ async def patient_summary(patient_id: str):
         "patient": call_mcp_tool("get_patient", {"patient_id": patient_id}),
         "conditions": call_mcp_tool("search_conditions", {"patient": patient_id, "_count": 20}),
         "medications": call_mcp_tool("search_medication_requests", {"patient": patient_id, "_count": 20}),
-        "observations": call_mcp_tool("search_observations", {"patient": patient_id, "_count": 30}),
+        "observations": call_mcp_tool("search_observations", {"patient": patient_id, "_count": 200}),
         "procedures": call_mcp_tool("search_procedures", {"patient": patient_id, "_count": 20}),
     }
     results = {}

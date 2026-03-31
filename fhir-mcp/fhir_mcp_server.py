@@ -331,7 +331,25 @@ class LocalFHIRStore:
         return self._bundle(results[:_count], len(results))
 
     def search_observations(self, patient: str = None, _count: int = 10) -> Dict:
-        return self._search_resource("Observation", patient, _count)
+        self.load()
+        items = self._get_resources("Observation", patient)
+        total = len(items)
+
+        def _obs_sort_key(r: Dict) -> tuple:
+            d = r.get("effectiveDateTime") or r.get("issued") or ""
+            return (d, r.get("id", ""))
+
+        sorted_items = sorted(items, key=_obs_sort_key)
+        # LLM tool calls often pass a modest _count (e.g. 100). New labs appended at the
+        # end of Synthea bundles would then be silently dropped. For local demo data,
+        # return the full observation set when it is reasonably small; otherwise keep the
+        # most recent _count observations in chronological order.
+        cap = max(_count, 500)
+        if total <= cap:
+            chosen = sorted_items
+        else:
+            chosen = sorted_items[-_count:]
+        return self._bundle(chosen, total)
 
     def search_conditions(self, patient: str = None, code: str = None, clinical_status: str = None, _count: int = 10) -> Dict:
         self.load()

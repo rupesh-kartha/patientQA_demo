@@ -70,6 +70,54 @@ Opens on http://localhost:5173.
    - "What blood sugar related medications are being taken?"
    - "When did the patient have a colonoscopy?"
 
+### Voice input (Clinical Chat)
+
+- The **microphone** button is always shown next to the chat field. If your browser does not support the Web Speech API, it appears **disabled**; hover for the tooltip.
+- Click the mic, speak, then click again to **stop**. Transcribed text is inserted into the field so you can **edit before Send**.
+- **Browsers:** Chrome or Edge required for live dictation (`SpeechRecognition` / `webkitSpeechRecognition`). Safari/Firefox often lack this API.
+- **HTTPS:** Required for microphone access on non-localhost deployments; `localhost` is usually allowed.
+- Recognition runs in the **browser** (vendor speech service), not through this app’s backend.
+
+## Deploy on Railway (two services)
+
+### 1) Backend service (`backend/`)
+
+- Root directory: `backend`
+- Build command:
+  ```bash
+  pip install -r requirements.txt && pip install -r ../fhir-mcp/requirements.txt
+  ```
+- Start command:
+  ```bash
+  uvicorn server:app --host 0.0.0.0 --port $PORT
+  ```
+- Required env vars:
+  - `ANTHROPIC_API_KEY`
+  - `ANTHROPIC_MODEL` (optional)
+  - `SYNTHEA_JSON_DIR` (set to Railway volume mount path, e.g. `/data/synthea`)
+  - `CORS_ORIGINS` (set to your dashboard Railway URL)
+
+### 2) Dashboard service (`dashboard/`)
+
+- Root directory: `dashboard`
+- Build command:
+  ```bash
+  npm ci && npm run build
+  ```
+- Start command:
+  ```bash
+  npm run preview -- --host 0.0.0.0 --port $PORT
+  ```
+- Required env vars:
+  - `VITE_API_BASE_URL` (set to your Railway backend public URL)
+
+### 3) Synthea data via Railway volume
+
+- Create a Railway volume and mount it into backend (example mount: `/data/synthea`).
+- Upload/copy patient JSON bundles to the mounted directory.
+- Set `SYNTHEA_JSON_DIR=/data/synthea` in backend service variables.
+- On backend start, MCP reads bundles from `SYNTHEA_JSON_DIR`.
+
 ## Clinical trend analysis (skill + evals)
 
 - **Skill docs**: `clinical-trend-analysis-skill/SKILL.md`
